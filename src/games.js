@@ -257,12 +257,13 @@ export function nearestInteractable(local, state) {
     if (!state.carrying[local.id] && !local.sitting) {
       SEATS.forEach((seat) => {
         const dist = dist2(local.x, local.z, seat.x, seat.z);
-        if (dist < seat.range) {
+        const sofaClose = seat.kind === 'sofa' && distToSofa(local.x, local.z) < 1.25 && local.z > 1.02;
+        if (dist < seat.range || sofaClose) {
           add({
             type: 'sit',
             id: seat.id,
             label: seat.kind === 'sofa' ? '按 E 坐到沙发上' : '按 E 坐到圆凳上'
-          }, dist + 0.2);
+          }, sofaClose ? 0.04 : dist);
         }
       });
     }

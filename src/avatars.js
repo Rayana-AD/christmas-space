@@ -51,9 +51,12 @@ export function createAvatar(kind = 'girl', name = '旅人') {
   const body = new THREE.Group();
   root.add(body);
 
+  let skirt = null;
+  let hem = null;
   if (kind === 'girl') {
-    body.add(mesh(new THREE.CylinderGeometry(0.18, 0.4, 0.7, 18), mats.cloth, 0, 0.62, 0));
-    const hem = mesh(new THREE.TorusGeometry(0.36, 0.045, 8, 20), mats.accent, 0, 0.28, 0);
+    skirt = mesh(new THREE.CylinderGeometry(0.18, 0.4, 0.7, 18), mats.cloth, 0, 0.62, 0);
+    body.add(skirt);
+    hem = mesh(new THREE.TorusGeometry(0.36, 0.045, 8, 20), mats.accent, 0, 0.28, 0);
     hem.rotation.x = Math.PI / 2;
     body.add(hem);
     body.add(mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.36, 16), mats.cloth, 0, 1.08, 0));
@@ -110,16 +113,36 @@ export function createAvatar(kind = 'girl', name = '旅人') {
   rightArm.add(mesh(new THREE.SphereGeometry(0.05, 10, 10), mats.skin, 0, -0.42, 0));
   body.add(leftArm, rightArm);
 
-  const leftLeg = limb(kind === 'girl' ? mats.accent : mats.dark, 0.055, 0.46);
-  const rightLeg = limb(kind === 'girl' ? mats.accent : mats.dark, 0.055, 0.46);
-  leftLeg.position.set(-0.09, 0.7, 0);
-  rightLeg.position.set(0.09, 0.7, 0);
-  leftLeg.add(mesh(new THREE.BoxGeometry(0.11, 0.09, 0.18), mats.boot, 0, -0.48, 0.03));
-  rightLeg.add(mesh(new THREE.BoxGeometry(0.11, 0.09, 0.18), mats.boot, 0, -0.48, 0.03));
-  body.add(leftLeg, rightLeg);
+  const makeLeg = (x) => {
+    const hip = new THREE.Group();
+    hip.position.set(x, 0.7, 0);
+    hip.add(limb(kind === 'girl' ? mats.accent : mats.dark, 0.055, 0.24));
+    const knee = new THREE.Group();
+    knee.position.y = -0.24;
+    knee.add(limb(kind === 'girl' ? mats.accent : mats.dark, 0.05, 0.24));
+    knee.add(mesh(new THREE.BoxGeometry(0.11, 0.09, 0.18), mats.boot, 0, -0.26, 0.03));
+    hip.add(knee);
+    return { hip, knee };
+  };
+  const left = makeLeg(-0.09);
+  const right = makeLeg(0.09);
+  body.add(left.hip, right.hip);
 
   root.add(makeNameSprite(name));
-  root.userData = { kind, leftArm, rightArm, leftLeg, rightLeg, body, head, walkPhase: 0 };
+  root.userData = {
+    kind,
+    leftArm,
+    rightArm,
+    leftLeg: left.hip,
+    rightLeg: right.hip,
+    leftKnee: left.knee,
+    rightKnee: right.knee,
+    body,
+    head,
+    skirt,
+    hem,
+    walkPhase: 0
+  };
   return root;
 }
 
@@ -127,17 +150,51 @@ export function animateAvatar(avatar, moving, dt, sitting = false) {
   const data = avatar.userData;
   data.walkPhase += dt * (moving ? 9 : 2.2);
   if (sitting) {
-    data.leftArm.rotation.x = 0.18;
-    data.rightArm.rotation.x = 0.18;
-    data.leftLeg.rotation.x = 1.18;
-    data.rightLeg.rotation.x = 1.18;
-    data.body.position.y = -0.16;
+    const breathe = Math.sin(data.walkPhase) * 0.01;
+    const onSofa = typeof sitting === 'string' && sitting.startsWith('sofa');
+    data.leftArm.rotation.x = -1.08;
+    data.rightArm.rotation.x = -1.02;
+    data.leftArm.rotation.z = 0.42;
+    data.rightArm.rotation.z = -0.36;
+    data.leftLeg.rotation.x = -1.38;
+    data.rightLeg.rotation.x = -1.34;
+    data.leftLeg.rotation.z = 0.12;
+    data.rightLeg.rotation.z = -0.1;
+    data.leftKnee.rotation.x = 1.42;
+    data.rightKnee.rotation.x = 1.38;
+    data.body.position.y = (onSofa ? -0.04 : -0.34) + breathe;
+    data.body.rotation.x = onSofa ? -0.14 : -0.07;
+    data.head.rotation.x = 0.05;
+    if (data.skirt) {
+      data.skirt.scale.set(1.28, 0.4, 1.42);
+      data.skirt.position.set(0, 0.8, 0.14);
+    }
+    if (data.hem) {
+      data.hem.scale.set(1.18, 1.18, 1.22);
+      data.hem.position.set(0, 0.64, 0.18);
+    }
     return;
   }
   const swing = moving ? Math.sin(data.walkPhase) * 0.55 : Math.sin(data.walkPhase) * 0.05;
   data.leftArm.rotation.x = swing;
   data.rightArm.rotation.x = -swing;
+  data.leftArm.rotation.z = 0.12;
+  data.rightArm.rotation.z = -0.12;
   data.leftLeg.rotation.x = -swing;
   data.rightLeg.rotation.x = swing;
+  data.leftLeg.rotation.z = 0;
+  data.rightLeg.rotation.z = 0;
+  data.leftKnee.rotation.x = moving ? Math.max(0, swing) * 0.35 : 0;
+  data.rightKnee.rotation.x = moving ? Math.max(0, -swing) * 0.35 : 0;
   data.body.position.y = moving ? Math.abs(Math.sin(data.walkPhase)) * 0.035 : Math.sin(data.walkPhase) * 0.01;
+  data.body.rotation.x = 0;
+  data.head.rotation.x = 0;
+  if (data.skirt) {
+    data.skirt.scale.set(1, 1, 1);
+    data.skirt.position.set(0, 0.62, 0);
+  }
+  if (data.hem) {
+    data.hem.scale.set(1, 1, 1);
+    data.hem.position.set(0, 0.28, 0);
+  }
 }

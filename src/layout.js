@@ -137,10 +137,10 @@ export const POUFS = [
 ];
 
 export const SEATS = [
-  { id: 'sofa-0', kind: 'sofa', x: -0.52, z: 2.08, y: 0.4, standX: -0.52, standZ: 1.12, range: 1.85, face: Math.PI },
-  { id: 'sofa-1', kind: 'sofa', x: 0.52, z: 2.08, y: 0.4, standX: 0.52, standZ: 1.12, range: 1.85, face: Math.PI },
-  { id: 'pouf-0', kind: 'pouf', x: -4.7, z: 2.55, y: 0.3, standX: -4.7, standZ: 1.82, range: 1.35, face: Math.PI },
-  { id: 'pouf-1', kind: 'pouf', x: 2.3, z: 2.7, y: 0.3, standX: 2.3, standZ: 1.95, range: 1.35, face: Math.PI }
+  { id: 'sofa-0', kind: 'sofa', x: -0.52, z: 2.08, y: 0.08, standX: -0.52, standZ: 1.12, range: 2.15, face: 0 },
+  { id: 'sofa-1', kind: 'sofa', x: 0.52, z: 2.08, y: 0.08, standX: 0.52, standZ: 1.12, range: 2.15, face: 0 },
+  { id: 'pouf-0', kind: 'pouf', x: -4.7, z: 2.55, y: 0, standX: -4.7, standZ: 1.82, range: 1.45, face: Math.PI },
+  { id: 'pouf-1', kind: 'pouf', x: 2.3, z: 2.7, y: 0, standX: 2.3, standZ: 1.95, range: 1.45, face: Math.PI }
 ];
 
 export const WALL_STEPS = [

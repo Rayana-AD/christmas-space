@@ -504,7 +504,7 @@ function moveLocal(dt) {
     const hop = local.sledding && terrainSlope(local.x, local.z, local.rot) > 0.18 ? 0.16 : 0;
     local.avatar.position.set(local.x, ground + (local.sledding ? 0.12 : 0) + (local.ridingHorse ? 0.58 : 0) + hop, local.z);
     local.avatar.rotation.y = local.rot;
-    animateAvatar(local.avatar, local.moving && !local.sledding && !local.ridingHorse && !local.sitting, dt, Boolean(local.sitting));
+    animateAvatar(local.avatar, local.moving && !local.sledding && !local.ridingHorse && !local.sitting, dt, local.sitting || false);
     carryMarker.visible = false;
   }
 
@@ -623,7 +623,7 @@ function updateCamera() {
     }
   }
   camera.position.lerp(targetCam, sledding ? 0.2 : 0.16);
-  camera.lookAt(local.x, ground + 1.38 + air, local.z);
+  camera.lookAt(local.x, ground + (local.sitting ? 1.08 : 1.38) + air, local.z);
   if (sledding) {
     camera.rotateZ(THREE.MathUtils.clamp(-(gameState.sled?.steer || 0) * 0.08, -0.12, 0.12));
   }
@@ -645,7 +645,7 @@ function updateRemotes(dt) {
     remote.y += (remoteY - (remote.y || 0)) * 0.18;
     remote.avatar.position.set(remote.x, remote.y, remote.z);
     remote.avatar.rotation.y = remote.rot;
-    animateAvatar(remote.avatar, remote.target.moving && !remote.target.sit, dt, Boolean(remote.target.sit));
+    animateAvatar(remote.avatar, remote.target.moving && !remote.target.sit, dt, remote.target.sit || false);
   });
 }
 
