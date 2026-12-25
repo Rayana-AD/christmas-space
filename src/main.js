@@ -8,7 +8,7 @@ import { createNetwork } from './network.js';
 import { createWorld, resolveCollision } from './scene.js';
 import { VoiceChat } from './voice.js';
 import { clearedFlags, createGameWorld, guideFor, guideTarget, nearestInteractable, questLines, warmthHint } from './games.js';
-import { COURSE_TREES, RITUAL_LEFT, RITUAL_RIGHT, dist2, isOutdoors, terrainHeight, terrainSlope } from './layout.js';
+import { COURSE_TREES, RITUAL_LEFT, RITUAL_RIGHT, THROW_CHARGE_MS, dist2, isOutdoors, terrainHeight, terrainSlope } from './layout.js';
 import { ChristmasMusic } from './music.js';
 import { createBurst, createGuideMarker } from './fx.js';
 import { createNpcWorld, santaCountdown, santaIsHere } from './npcs.js';
@@ -33,6 +33,8 @@ const guideText = document.querySelector('#guide-text');
 const warmthText = document.querySelector('#warmth-text');
 const interactPrompt = document.querySelector('#interact-prompt');
 const interactBtn = document.querySelector('#interact-btn');
+const throwMeter = document.querySelector('#throw-meter');
+const throwMeterFill = document.querySelector('#throw-meter-fill');
 const questPanel = document.querySelector('#quest-panel');
 const questToggle = document.querySelector('#quest-toggle');
 const touchHint = document.querySelector('#touch-hint');
@@ -165,6 +167,7 @@ music.setVolume(savedVolume / 100);
 localStorage.setItem('christmas-volume', String(savedVolume));
 let lastCleared = { bells: false, gifts: false, tree: false, sled: false };
 let santaAnnounced = false;
+let throwCharge = null;
 const clock = new THREE.Clock();
 
 function updateCount() {
@@ -261,6 +264,68 @@ function tryInteract() {
   if (currentInteract.type === 'drop-item') music.drop();
   if (currentInteract.type === 'hang-bell' || currentInteract.type === 'place-gift') music.chime();
   socket.emit('interact', { type: currentInteract.type, id: currentInteract.id });
+}
+
+function isThrowInteract() {
+  return currentInteract?.type === 'place-gift' || currentInteract?.type === 'hang-bell';
+}
+
+function throwPower() {
+  if (!throwCharge) return 0;
+  return Math.min(1, (performance.now() - throwCharge.started) / THROW_CHARGE_MS);
+}
+
+function updateThrowMeter() {
+  if (!throwMeter || !throwMeterFill) return;
+  if (!throwCharge) {
+    throwMeter.classList.add('hidden');
+    throwMeterFill.style.width = '0%';
+    return;
+  }
+  throwMeter.classList.remove('hidden');
+  throwMeterFill.style.width = `${Math.round(throwPower() * 100)}%`;
+}
+
+function startThrowCharge() {
+  if (!entered || !socket || !isThrowInteract() || throwCharge) return;
+  music.resume();
+  throwCharge = {
+    started: performance.now(),
+    type: currentInteract.type,
+    id: currentInteract.id
+  };
+  updateThrowMeter();
+}
+
+function finishThrowCharge() {
+  if (!throwCharge || !socket) return;
+  const power = Math.max(0.08, throwPower());
+  const payload = { type: throwCharge.type, id: throwCharge.id, power };
+  throwCharge = null;
+  updateThrowMeter();
+  music.chime();
+  socket.emit('interact', payload);
+}
+
+function separateFromCats() {
+  if (isOutdoors(local.z) || local.ridingHorse || local.sledding) return;
+  npcs.cats.forEach((cat) => {
+    const dx = local.x - cat.mesh.position.x;
+    const dz = local.z - cat.mesh.position.z;
+    const dist = Math.hypot(dx, dz);
+    const minDist = 0.92;
+    if (dist >= minDist) return;
+    if (dist < 1e-4) {
+      local.x += minDist;
+      return;
+    }
+    const push = minDist - dist;
+    local.x += (dx / dist) * push;
+    local.z += (dz / dist) * push;
+  });
+  const next = resolveCollision(local.x, local.z);
+  local.x = next.x;
+  local.z = next.z;
 }
 
 function bindNetwork() {
@@ -362,6 +427,9 @@ function moveLocal(dt) {
     local.x = next.x;
     local.z = next.z;
     local.rot = Math.atan2(nx, nz);
+    separateFromCats();
+  } else {
+    separateFromCats();
   }
 
   const onLeft = dist2(local.x, local.z, RITUAL_LEFT.x, RITUAL_LEFT.z) < 1.05;
@@ -403,6 +471,10 @@ function moveLocal(dt) {
     interactBtn.classList.toggle('ready', Boolean(local.sledding));
     interactBtn.textContent = local.sledding ? '下车' : '互动';
   }
+  if (!isThrowInteract()) {
+    throwCharge = null;
+  }
+  updateThrowMeter();
 
   guideText.textContent = touchCopy(
     local.sledding && isTouchUi()
@@ -639,8 +711,25 @@ shareBtn.addEventListener('click', async () => {
   }
 });
 
-interactBtn.addEventListener('click', tryInteract);
-interactPrompt.addEventListener('click', tryInteract);
+function bindThrowControl(element) {
+  element.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    if (isThrowInteract()) startThrowCharge();
+    else tryInteract();
+  });
+  element.addEventListener('pointerup', () => {
+    if (throwCharge) finishThrowCharge();
+  });
+  element.addEventListener('pointercancel', () => {
+    if (throwCharge) finishThrowCharge();
+  });
+}
+
+bindThrowControl(interactBtn);
+bindThrowControl(interactPrompt);
+window.addEventListener('pointerup', () => {
+  if (throwCharge) finishThrowCharge();
+});
 questToggle?.addEventListener('click', () => {
   questPanel.classList.toggle('open');
   questToggle.textContent = questPanel.classList.contains('open') ? '收起' : '任务';
@@ -649,12 +738,18 @@ questToggle?.addEventListener('click', () => {
 window.addEventListener('keydown', (event) => {
   keys.add(event.code);
   music.resume();
-  if (event.code === 'KeyE') tryInteract();
+  if (event.code === 'KeyE' && !event.repeat) {
+    if (isThrowInteract()) startThrowCharge();
+    else tryInteract();
+  }
 });
 window.addEventListener('pointerdown', () => {
   music.resume();
 });
-window.addEventListener('keyup', (event) => keys.delete(event.code));
+window.addEventListener('keyup', (event) => {
+  keys.delete(event.code);
+  if (event.code === 'KeyE' && throwCharge) finishThrowCharge();
+});
 
 canvas.addEventListener('pointerdown', (event) => {
   look.dragging = true;

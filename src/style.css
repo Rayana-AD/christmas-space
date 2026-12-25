@@ -340,6 +340,14 @@ body.touch-ui .interact-prompt {
   text-align: right;
 }
 
+body.touch-ui .throw-meter {
+  left: auto;
+  right: calc(12px + env(safe-area-inset-right));
+  bottom: calc(148px + env(safe-area-inset-bottom));
+  transform: none;
+  width: min(168px, calc(100% - 140px));
+}
+
 .magic-fade {
   position: absolute;
   inset: 0;
@@ -421,6 +429,35 @@ body.touch-ui .interact-prompt {
   background: rgba(16, 10, 12, 0.62);
   color: var(--cream);
   font: inherit;
+}
+
+.throw-meter {
+  position: absolute;
+  left: 50%;
+  bottom: 132px;
+  transform: translateX(-50%);
+  width: min(220px, calc(100% - 48px));
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: rgba(16, 10, 12, 0.62);
+  color: var(--cream);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.throw-meter-track {
+  margin-top: 6px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 246, 234, 0.16);
+  overflow: hidden;
+}
+
+.throw-meter-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #e8c27a, #f0d48a 55%, #fff1c2);
 }
 
 .interact-btn {
@@ -639,6 +676,14 @@ body.touch-ui .interact-prompt {
     text-align: right;
   }
 
+  .throw-meter {
+    left: auto;
+    right: calc(12px + env(safe-area-inset-right));
+    bottom: calc(148px + env(safe-area-inset-bottom));
+    transform: none;
+    width: min(168px, calc(100% - 140px));
+  }
+
   .hud-bottom {
     left: 118px;
     right: 92px;
@@ -790,6 +835,14 @@ body.touch-ui .interact-prompt {
     bottom: 88px;
     transform: none;
     text-align: right;
+  }
+
+  .throw-meter {
+    left: auto;
+    right: 12px;
+    bottom: 132px;
+    transform: none;
+    width: 156px;
   }
 
   .stick {

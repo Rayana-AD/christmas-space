@@ -13,7 +13,7 @@ import {
   SNOW_PILES,
   HIDDEN_GIFTS,
   SOFA_SLOTS,
-  SOFA_SPOT,
+  SOFA_THROW_RANGE,
   INDOOR_SPAWN,
   OUTDOOR_SPAWN,
   PORTAL_IN,
@@ -24,9 +24,11 @@ import {
   SLED_START,
   SLED_STARS,
   dist2,
+  distToSofa,
   isOutdoors,
   terrainHeight,
-  terrainSlope
+  terrainSlope,
+  throwPowerNeeded
 } from './src/layout.js';
 
 const PORT = Number(process.env.PORT) || 3780;
@@ -231,10 +233,15 @@ io.on('connection', (socket) => {
         .sort((a, b) => a.dist - b.dist)[0];
       const hook = matching?.hook || requested;
       const hookId = hook?.id;
-      if (hook && bell && hookId && !game.hooksHung[hookId] && dist2(player.x, player.z, hook.x, hook.z) < BELL_HANG_RANGE + 0.8) {
+      const hookDist = hook ? dist2(player.x, player.z, hook.x, hook.z) : Infinity;
+      if (hook && bell && hookId && !game.hooksHung[hookId] && hookDist < BELL_HANG_RANGE + 0.8) {
         const alone = players.size < 2;
+        const power = Number(payload.power);
+        const needed = throwPowerNeeded(hookDist, BELL_HANG_RANGE + 0.8, 1.35);
         if (hook.color !== bell.color) {
           game.message = `${bell.name}要挂在同色挂钩上。`;
+        } else if (Number.isFinite(power) && power + 0.03 < needed) {
+          game.message = '力气小了，按住互动键多蓄一会儿，再把彩铃抛上去。';
         } else if (!alone && bell.trait === 'echo' && nearbyPlayers(player.x, player.z, 3.2, socket.id).length < 1) {
           game.message = '回声铃需要另一位朋友站在附近，一起听它响。';
         } else if (!alone && bell.trait === 'duet' && nearbyPlayers(player.x, player.z, 3.4, socket.id).length < 1) {
@@ -266,7 +273,7 @@ io.on('connection', (socket) => {
           game.carrying[socket.id] = 'gift';
           game.carryingGift[socket.id] = id;
           if (live.special) {
-            game.message = `${player.name} 捡起了特别礼物·${live.name}。把它带到沙发前，按 E 放下。`;
+            game.message = `${player.name} 捡起了特别礼物·${live.name}。带到沙发附近，按住互动键蓄力后抛上去。`;
           } else if (live.type === 'decoy') {
             game.message = '这是普通礼物，只是干扰。特别礼物带着金色星星，要放到沙发上。';
           } else {
@@ -279,7 +286,12 @@ io.on('connection', (socket) => {
     if (type === 'place-gift' && carry === 'gift') {
       const giftId = game.carryingGift[socket.id];
       const live = game.gifts[giftId];
-      if (live?.special && dist2(player.x, player.z, SOFA_SPOT.x, SOFA_SPOT.z) < 1.9) {
+      const sofaDist = distToSofa(player.x, player.z);
+      const power = Number(payload.power);
+      const needed = throwPowerNeeded(sofaDist, SOFA_THROW_RANGE, 1.2);
+      if (live?.special && sofaDist < SOFA_THROW_RANGE && Number.isFinite(power) && power + 0.03 < needed) {
+        game.message = '力气小了，按住互动键多蓄一会儿，再把礼物抛到沙发上。';
+      } else if (live?.special && sofaDist < SOFA_THROW_RANGE) {
         const slot = SOFA_SLOTS[specialFoundCount()] || SOFA_SLOTS[SOFA_SLOTS.length - 1];
         live.carriedBy = null;
         live.onSofa = true;

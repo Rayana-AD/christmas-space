@@ -1,6 +1,22 @@
 import { terrainHeight } from './layout.js';
 import { createCat, createSanta } from './props.js';
 
+function keepCatApart(mesh, avatars, minDist = 0.92) {
+  avatars.forEach((avatar) => {
+    const dx = mesh.position.x - avatar.x;
+    const dz = mesh.position.z - avatar.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist >= minDist) return;
+    if (dist < 1e-4) {
+      mesh.position.x += minDist;
+      return;
+    }
+    const push = minDist - dist;
+    mesh.position.x += (dx / dist) * push;
+    mesh.position.z += (dz / dist) * push;
+  });
+}
+
 function wander(npc, points, speed, time, dt) {
   const target = points[npc.userData.leg];
   const dx = target.x - npc.position.x;
@@ -108,6 +124,7 @@ export function createNpcWorld(scene) {
             mesh.position.y = 0;
             mesh.rotation.z = 0;
           }
+          keepCatApart(mesh, avatars, 1.05);
           return;
         }
 
@@ -119,6 +136,7 @@ export function createNpcWorld(scene) {
         }
         if (mesh.userData.tail) mesh.userData.tail.rotation.x = 0;
         wander(mesh, cat.path, 0.55, time, dt);
+        keepCatApart(mesh, avatars);
       });
 
       santaIndoor.visible = santaHere;

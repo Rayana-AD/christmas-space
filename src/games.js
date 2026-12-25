@@ -12,8 +12,10 @@ import {
   RITUAL_RIGHT,
   SLED_START,
   SOFA_SPOT,
+  SOFA_THROW_RANGE,
   TREE_SPOT,
   dist2,
+  distToSofa,
   isOutdoors,
   terrainHeight
 } from './layout.js';
@@ -206,7 +208,7 @@ export function nearestInteractable(local, state) {
       add({
         type: 'hang-bell',
         id: matching.hook.id,
-        label: `按 E 把${bell.name}挂上同色挂钩`
+        label: `按住 E 蓄力，松手把${bell.name}抛上同色挂钩`
       }, matching.dist);
     } else if (nearbyHooks[0]) {
       add({
@@ -220,9 +222,9 @@ export function nearestInteractable(local, state) {
   } else if (!outdoors && state.carrying[local.id] === 'gift') {
     const giftId = state.carryingGift[local.id];
     const live = state.gifts?.[giftId];
-    const sofaDist = dist2(local.x, local.z, SOFA_SPOT.x, SOFA_SPOT.z);
-    if (live?.special && sofaDist < 1.7) {
-      add({ type: 'place-gift', id: giftId, label: '按 E 把特别礼物放到沙发上' }, 0);
+    const sofaDist = distToSofa(local.x, local.z);
+    if (live?.special && sofaDist < SOFA_THROW_RANGE) {
+      add({ type: 'place-gift', id: giftId, label: '按住 E 蓄力，松手把特别礼物抛到沙发上' }, 0);
     } else {
       add({ type: 'drop-item', id: 'carry', label: live?.special ? '按 E 放下礼物，特别礼物要放到沙发上' : '按 E 放下礼物' }, 0);
     }
@@ -278,12 +280,12 @@ export function guideFor(local, state, playerCount) {
   }
   if (state.carrying[local.id] === 'bell') {
     const bell = BELL_PICKUPS.find((item) => item.id === state.carryingBell[local.id]);
-    return `你拿着${bell?.name || '彩铃'}。靠近同色挂钩就能挂上。`;
+    return `你拿着${bell?.name || '彩铃'}。靠近同色挂钩后，按住互动键蓄力，松手抛上去。`;
   }
   if (state.carrying[local.id] === 'gift') {
     const live = state.gifts?.[state.carryingGift[local.id]];
     return live?.special
-      ? '你拿着特别礼物。把它带到沙发前，按 E 放到沙发上。'
+      ? '你拿着特别礼物。走到沙发附近，按住互动键蓄力，松手抛到沙发上。'
       : '你拿着普通礼物。它会跟着你走，按 E 可以放下。';
   }
   const specialLeft = HIDDEN_GIFTS.filter((gift) => !state.gifts[gift.id]?.found).length;

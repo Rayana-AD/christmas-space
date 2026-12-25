@@ -1,5 +1,9 @@
 export const TREE_SPOT = { x: 0, z: -3.15 };
 export const SOFA_SPOT = { x: 0, z: 1.22 };
+export const SOFA_BOX = { minX: -1.6, maxX: 1.6, minZ: 1.55, maxZ: 2.75 };
+export const SOFA_PLACE_RANGE = 2.2;
+export const SOFA_THROW_RANGE = 4.8;
+export const THROW_CHARGE_MS = 1100;
 export const SOFA_SLOTS = [
   { x: -0.84, y: 0.73, z: 2.18 },
   { x: -0.42, y: 0.73, z: 2.18 },
@@ -135,6 +139,17 @@ export const BELL_COLORS = {
 
 export function dist2(ax, az, bx, bz) {
   return Math.hypot(ax - bx, az - bz);
+}
+
+export function distToSofa(x, z) {
+  const nx = Math.min(SOFA_BOX.maxX, Math.max(SOFA_BOX.minX, x));
+  const nz = Math.min(SOFA_BOX.maxZ, Math.max(SOFA_BOX.minZ, z));
+  return Math.hypot(x - nx, z - nz);
+}
+
+export function throwPowerNeeded(dist, range, closeEnough = 1.15) {
+  if (dist <= closeEnough) return 0.12;
+  return Math.min(1, Math.max(0.22, dist / range));
 }
 
 export function isOutdoors(z) {
