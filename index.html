@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>平安夜小屋</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+
+    <section id="lobby" class="lobby">
+      <div class="lobby-card">
+        <p class="eyebrow">Christmas Eve · 2026</p>
+        <h1>平安夜小屋</h1>
+        <p class="lead">推开门，壁炉还亮着。穿过魔法窗就是星空雪原。屋里可以捉迷藏找礼物、按同色挂彩铃，也能两人一起点亮圣诞树、驾驶雪橇穿过杉林。</p>
+
+        <div class="avatar-pick" role="radiogroup" aria-label="选择角色">
+          <button class="avatar-card selected" data-avatar="girl" type="button">
+            <span class="avatar-preview girl-preview"></span>
+            <strong>节日女孩</strong>
+            <em>红裙、蝴蝶结、暖暖的围巾</em>
+          </button>
+          <button class="avatar-card" data-avatar="boy" type="button">
+            <span class="avatar-preview boy-preview"></span>
+            <strong>节日男孩</strong>
+            <em>绿毛衣、红围巾、冬日帽子</em>
+          </button>
+        </div>
+
+        <label class="name-field">
+          <span>今晚怎么称呼你</span>
+          <input id="name-input" maxlength="16" placeholder="例如：小星" />
+        </label>
+
+        <div class="mic-setup">
+          <strong>麦克风</strong>
+          <div class="mic-choice">
+            <button id="mic-on-btn" class="mic-choice-btn selected" type="button">开启麦克风</button>
+            <button id="mic-off-btn" class="mic-choice-btn" type="button">先关闭麦克风</button>
+          </div>
+          <button id="mic-test-btn" class="mic-test-btn" type="button">测试音量</button>
+          <div class="meter"><div id="mic-meter-fill" class="meter-fill"></div></div>
+          <p id="mic-test-status" class="hint">进门前可以先试音。说话时音量条会跳动。</p>
+        </div>
+
+        <button id="enter-btn" class="enter-btn" type="button">走进小屋</button>
+        <p class="hint">靠近对方时，声音会更清楚。进门后仍可随时开关麦克风。屋里会连续播放公版圣诞歌曲，音量可在右上角调节。手机请横屏进入，特别礼物要放到沙发上。</p>
+      </div>
+    </section>
+
+    <div id="hud" class="hud hidden">
+      <div class="hud-top">
+        <div class="brand">
+          <strong>平安夜小屋</strong>
+          <span id="player-count">1 人在屋里</span>
+          <span id="song-title">圣诞歌曲即将开始</span>
+        </div>
+        <div class="hud-actions">
+          <button id="mute-btn" type="button">麦克风开</button>
+          <button id="music-btn" type="button">音乐开</button>
+          <label class="volume-control" for="volume-slider">
+            <span>音量</span>
+            <input id="volume-slider" type="range" min="0" max="100" value="32" />
+          </label>
+          <button id="share-btn" type="button">复制邀请链接</button>
+        </div>
+      </div>
+      <button id="quest-toggle" class="quest-toggle" type="button">任务</button>
+      <aside id="quest-panel" class="quest-panel">
+        <strong>今晚一起玩</strong>
+        <ul id="quest-list"></ul>
+        <p id="guide-text">先在屋里走走，跟着金色光标。</p>
+        <p id="game-message">走近发光的小物，按 E 互动。</p>
+      </aside>
+      <div id="warmth-text" class="warmth-text"></div>
+      <div id="magic-fade" class="magic-fade"></div>
+      <div id="clear-banner" class="clear-banner hidden">
+        <strong id="clear-title">通关</strong>
+        <span id="clear-detail"></span>
+      </div>
+      <div id="santa-hint" class="santa-hint"></div>
+      <button id="interact-prompt" class="interact-prompt hidden" type="button">按 E 互动</button>
+      <button id="interact-btn" class="interact-btn" type="button">互动</button>
+      <div class="hud-bottom">
+        <p class="desktop-hint">WASD 走动 · E 捡起后放到沙发或挂钩 · 雪橇可单人同时转向加速 · 手机请横屏</p>
+        <p class="touch-hint" id="touch-hint">左边摇杆走动，右边互动。手机横屏看起来更清楚。</p>
+        <p id="voice-status">正在准备语音…</p>
+        <div class="meter hud-meter"><div id="hud-meter-fill" class="meter-fill"></div></div>
+      </div>
+      <div id="stick" class="stick" aria-hidden="true">
+        <div id="stick-knob" class="stick-knob"></div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,36 @@
+Background music used in 平安夜小屋. Game sound effects are generated in code.
+
+1. 铃儿响叮当 — Jingle Bells
+   Source: OpenGameArt, ChristmasSongs
+   License: CC0
+   https://opengameart.org/content/jingle-bells
+
+2. 装饰大厅 — Deck the Halls
+   Performer: United States Air Force Band and Singing Sergeants
+   License: Public domain (U.S. federal government work)
+   https://commons.wikimedia.org/wiki/File:Deck_the_Halls_(USAFB_Concert_Band).ogg
+
+3. 平安夜 — Silent Night
+   Performer: United States Army Chorus
+   License: Public domain (U.S. federal government work)
+   https://commons.wikimedia.org/wiki/File:Silent_Night_(choral).ogg
+
+4. 圣诞树 — O Tannenbaum
+   Performer: United States Army Band chorus
+   License: Public domain (U.S. federal government work)
+   https://commons.wikimedia.org/wiki/File:U.S._Army_Band_-_O_Tannenbaum.ogg
+
+5. 普世欢腾 — Joy to the World
+   Performer: piano recording by Orthologist
+   License: Public domain dedication
+   https://commons.wikimedia.org/wiki/File:Joy_to_the_World_(piano).ogg
+
+6. 新生王歌 — Hark! The Herald Angels Sing
+   Performer: United States Army Band chorus
+   License: Public domain (U.S. federal government work)
+   https://commons.wikimedia.org/wiki/File:U.S._Army_Band_-_Hark!_The_Herald_Angels_Sing.ogg
+
+7. 圣善夜 — O Holy Night
+   Performer: United States Air Force Band of the Golden West, Concert Band
+   License: Public domain (U.S. federal government work)
+   https://commons.wikimedia.org/wiki/File:Cantique_de_Noël_(O_Holy_Night)_-_Concert_Band_-_United_States_Air_Force_Band_of_the_Golden_West.mp3
