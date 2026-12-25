@@ -129,6 +129,25 @@ export const SLED_STARS = [
   { id: 'sled-2', x: 3.2, z: -32.8 },
   { id: 'sled-3', x: -3.2, z: -39.8 }
 ];
+export const SLED_STAR_POINTS = 100;
+
+export const POUFS = [
+  { x: -4.7, z: 2.55, r: 0.42 },
+  { x: 2.3, z: 2.7, r: 0.42 }
+];
+
+export const SEATS = [
+  { id: 'sofa-0', kind: 'sofa', x: -0.52, z: 2.08, y: 0.4, standX: -0.52, standZ: 1.12, range: 1.85, face: Math.PI },
+  { id: 'sofa-1', kind: 'sofa', x: 0.52, z: 2.08, y: 0.4, standX: 0.52, standZ: 1.12, range: 1.85, face: Math.PI },
+  { id: 'pouf-0', kind: 'pouf', x: -4.7, z: 2.55, y: 0.3, standX: -4.7, standZ: 1.82, range: 1.35, face: Math.PI },
+  { id: 'pouf-1', kind: 'pouf', x: 2.3, z: 2.7, y: 0.3, standX: 2.3, standZ: 1.95, range: 1.35, face: Math.PI }
+];
+
+export const WALL_STEPS = [
+  { id: 'step-0', x: 6.38, z: 2.42, y: 0.26, hx: 0.4, hz: 0.28, color: '#8d2430' },
+  { id: 'step-1', x: 6.38, z: 2.98, y: 0.5, hx: 0.4, hz: 0.28, color: '#2f6d48' },
+  { id: 'step-2', x: 6.38, z: 3.54, y: 0.74, hx: 0.4, hz: 0.28, color: '#d4af61' }
+];
 
 export const BELL_COLORS = {
   gold: 0xe8c27a,
@@ -139,6 +158,47 @@ export const BELL_COLORS = {
 
 export function dist2(ax, az, bx, bz) {
   return Math.hypot(ax - bx, az - bz);
+}
+
+export function pushOutOfPoufs(x, z, radius = 0.32) {
+  let nx = x;
+  let nz = z;
+  POUFS.forEach((pouf) => {
+    const dx = nx - pouf.x;
+    const dz = nz - pouf.z;
+    const dist = Math.hypot(dx, dz);
+    const reach = pouf.r + radius;
+    if (dist >= reach) return;
+    if (dist < 1e-4) {
+      nx = pouf.x + reach;
+      return;
+    }
+    const push = (reach - dist) / dist;
+    nx += dx * push;
+    nz += dz * push;
+  });
+  return { x: nx, z: nz };
+}
+
+export function indoorHeight(x, z) {
+  let y = 0;
+  WALL_STEPS.forEach((step) => {
+    if (Math.abs(x - step.x) <= step.hx && Math.abs(z - step.z) <= step.hz) {
+      y = Math.max(y, step.y);
+    }
+  });
+  return y;
+}
+
+export function canClimbTo(x, z, currentY = 0) {
+  return indoorHeight(x, z) - currentY <= 0.3;
+}
+
+export function nearestSeat(x, z) {
+  return SEATS
+    .map((seat) => ({ seat, dist: dist2(x, z, seat.x, seat.z) }))
+    .filter((item) => item.dist < item.seat.range)
+    .sort((a, b) => a.dist - b.dist)[0] || null;
 }
 
 export function distToSofa(x, z) {

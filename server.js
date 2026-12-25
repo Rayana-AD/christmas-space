@@ -22,6 +22,7 @@ import {
   RITUAL_RIGHT,
   SLED_FINISH,
   SLED_START,
+  SLED_STAR_POINTS,
   SLED_STARS,
   dist2,
   distToSofa,
@@ -67,6 +68,7 @@ function createGameState() {
     ritual: { left: null, right: null, progress: 0 },
     treeLit: false,
     sledStars: emptyFlags(SLED_STARS),
+    score: 0,
     sled: {
       x: SLED_START.x,
       z: SLED_START.z,
@@ -123,6 +125,15 @@ function resetSledIfIdle() {
   game.sled.yawRate = 0;
 }
 
+function collectSledStar(id, playerName = '') {
+  if (!id || game.sledStars[id]) return false;
+  game.sledStars[id] = true;
+  game.score = (game.score || 0) + SLED_STAR_POINTS;
+  const stars = Object.values(game.sledStars).filter(Boolean).length;
+  game.message = `${playerName ? `${playerName} ` : ''}摘到杉林星，+${SLED_STAR_POINTS} 积分。现在 ${game.score} 分，星星 ${stars}/4。`;
+  return true;
+}
+
 function broadcastGame() {
   refreshGiftVisibility();
   io.emit('game', game);
@@ -137,7 +148,8 @@ function publicPlayer(player) {
     y: player.y,
     z: player.z,
     rot: player.rot,
-    moving: player.moving
+    moving: player.moving,
+    sit: player.sit || null
   };
 }
 
@@ -153,7 +165,8 @@ io.on('connection', (socket) => {
       y: 0,
       z: 0.4 + Math.random() * 0.5,
       rot: 0,
-      moving: false
+      moving: false,
+      sit: null
     };
     players.set(socket.id, player);
     socket.emit('welcome', {
@@ -169,10 +182,11 @@ io.on('connection', (socket) => {
     const player = players.get(socket.id);
     if (!player) return;
     player.x = Number(state.x) || 0;
-    player.y = 0;
+    player.y = Number.isFinite(Number(state.y)) ? Number(state.y) : 0;
     player.z = Number(state.z) || 0;
     player.rot = Number(state.rot) || 0;
     player.moving = Boolean(state.moving);
+    player.sit = typeof state.sit === 'string' ? state.sit : null;
     socket.broadcast.emit('state', publicPlayer(player));
   });
 
@@ -350,7 +364,7 @@ io.on('connection', (socket) => {
         game.sled.riders.push(socket.id);
         socket.emit('sled-seat', { seat: game.sled.riders.length - 1 });
         game.message = game.sled.riders.length === 1
-          ? `${player.name} 坐上了雪橇。单人可用 WASD 同时转向和加速；同伴也可以再坐上来。`
+          ? `${player.name} 坐上了雪橇。单人：W 加速，S 刹车，A 左转，D 右转，可以同时按。同伴也可以再坐上来。`
           : '双人雪橇出发！前座转向，后座控制快慢。';
       }
     }
@@ -363,9 +377,8 @@ io.on('connection', (socket) => {
 
     if (type === 'sled-star') {
       const spot = findSpot(SLED_STARS, id);
-      if (spot && !game.sledStars[id] && dist2(game.sled.x, game.sled.z, spot.x, spot.z) < 1.6) {
-        game.sledStars[id] = true;
-        game.message = `${player.name} 摘到了一颗杉林星。`;
+      if (spot && dist2(game.sled.x, game.sled.z, spot.x, spot.z) < 1.6) {
+        collectSledStar(id, player.name);
       }
     }
 
@@ -492,7 +505,7 @@ setInterval(() => {
     });
     SLED_STARS.forEach((star) => {
       if (!game.sledStars[star.id] && dist2(game.sled.x, game.sled.z, star.x, star.z) < 1.85) {
-        game.sledStars[star.id] = true;
+        collectSledStar(star.id);
       }
     });
     if (!game.sled.finished && dist2(game.sled.x, game.sled.z, SLED_FINISH.x, SLED_FINISH.z) < 2.6) {

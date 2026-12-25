@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { plasterTexture, rugTexture, snowTexture, woodFloorTexture } from './textures.js';
-import { COURSE_TREES, terrainHeight } from './layout.js';
+import { COURSE_TREES, POUFS, WALL_STEPS, pushOutOfPoufs, terrainHeight } from './layout.js';
 import {
   box,
   createArmchair,
@@ -35,7 +35,7 @@ export const COLLIDERS = [
   { minX: 5.15, maxX: 6.45, minZ: -4.85, maxZ: -3.75, horse: true },
   { minX: -0.7, maxX: 0.7, minZ: -0.7, maxZ: 0.7 },
   { minX: -6.7, maxX: -5.4, minZ: 1.5, maxZ: 2.7 },
-  { minX: 5.3, maxX: 6.6, minZ: 2.3, maxZ: 3.5 }
+  { minX: 6.95, maxX: 7.55, minZ: 2.15, maxZ: 3.85 }
 ];
 
 function createStarryNightTexture(hero = false) {
@@ -314,8 +314,7 @@ export function createWorld(scene) {
   armchair.position.set(-6.05, 0, 2.1);
   armchair.rotation.y = Math.PI / 2.4;
   scene.add(armchair);
-  scene.add(createPouf(-4.7, 2.55));
-  scene.add(createPouf(2.3, 2.7));
+  POUFS.forEach((pouf) => scene.add(createPouf(pouf.x, pouf.z)));
 
   const throwBlanket = mesh(
     new THREE.BoxGeometry(1.3, 0.08, 0.7),
@@ -341,14 +340,14 @@ export function createWorld(scene) {
     createCandle(-6.95, 2.36, -0.55),
     createCandle(-6.95, 2.36, -1.45),
     createCandle(0.0, 0.5, 0.15),
-    createCandle(5.7, 0.72, 3.55)
+    createCandle(6.38, 0.86, 3.54)
   ];
   candles.forEach((candle) => scene.add(candle));
 
-  scene.add(box(0.55, 0.7, 1.4, woodTrim, 6.55, 0.35, 2.9));
-  scene.add(box(0.5, 0.12, 0.28, std('#8d2430'), 6.55, 0.76, 2.55));
-  scene.add(box(0.5, 0.1, 0.26, std('#2f6d48'), 6.55, 0.88, 2.9));
-  scene.add(box(0.5, 0.1, 0.26, std('#d4af61'), 6.55, 0.99, 3.22));
+  scene.add(box(0.92, 0.12, 1.72, woodTrim, 6.42, 0.06, 2.98));
+  WALL_STEPS.forEach((step) => {
+    scene.add(box(step.hx * 2, step.y, step.hz * 2, std(step.color, { roughness: 0.72 }), step.x, step.y / 2, step.z));
+  });
 
   const horse = createWoodenHorse();
   horse.position.set(5.8, 0, -4.3);
@@ -612,5 +611,8 @@ export function resolveCollision(x, z, radius = 0.32, ignoreHorse = false) {
       }
     }
   }
+  const clear = pushOutOfPoufs(nx, nz, radius);
+  nx = THREE.MathUtils.clamp(clear.x, ROOM.minX + radius, ROOM.maxX - radius);
+  nz = THREE.MathUtils.clamp(clear.z, ROOM.minZ + radius, ROOM.maxZ - radius);
   return { x: nx, z: nz };
 }

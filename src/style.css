@@ -221,7 +221,8 @@ h1 {
 .hud-top,
 .hud-bottom,
 .hud-actions,
-.stick {
+.stick,
+.sled-pad {
   pointer-events: auto;
 }
 
@@ -245,6 +246,11 @@ h1 {
 #voice-status {
   color: rgba(255, 246, 234, 0.72);
   font-size: 13px;
+}
+
+#score-text {
+  color: #ffe7a3;
+  font-weight: 600;
 }
 
 .hud-actions {
@@ -385,7 +391,7 @@ body.touch-ui .throw-meter {
 .santa-hint {
   position: absolute;
   left: 20px;
-  top: 92px;
+  top: 140px;
   padding: 8px 12px;
   border-radius: 999px;
   background: rgba(16, 10, 12, 0.5);
@@ -458,6 +464,48 @@ body.touch-ui .throw-meter {
   height: 100%;
   border-radius: inherit;
   background: linear-gradient(90deg, #e8c27a, #f0d48a 55%, #fff1c2);
+}
+
+.sled-pad {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  z-index: 8;
+}
+
+.sled-pad p {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(16, 10, 12, 0.62);
+  color: var(--cream);
+  font-size: 12px;
+}
+
+.sled-pad-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 64px);
+  gap: 8px;
+}
+
+.sled-pad button {
+  min-height: 52px;
+  border: 0;
+  border-radius: 14px;
+  background: rgba(157, 43, 50, 0.9);
+  color: white;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.sled-pad button.held {
+  background: rgba(232, 194, 122, 0.95);
+  color: #3b2418;
 }
 
 .interact-btn {
@@ -563,7 +611,7 @@ body.touch-ui .throw-meter {
   }
 
   .santa-hint {
-    top: calc(58px + env(safe-area-inset-top));
+    top: calc(112px + env(safe-area-inset-top));
     left: 10px;
     max-width: calc(100% - 92px);
     font-size: 11px;
@@ -651,6 +699,14 @@ body.touch-ui .throw-meter {
   .stick-knob {
     left: 30px;
     top: 30px;
+  }
+
+  .sled-pad {
+    bottom: calc(156px + env(safe-area-inset-bottom));
+  }
+
+  .sled-pad-grid {
+    grid-template-columns: repeat(4, 56px);
   }
 
   .interact-btn {
@@ -786,7 +842,7 @@ body.touch-ui .throw-meter {
   }
 
   .santa-hint {
-    top: 58px;
+    top: 112px;
     left: 10px;
     font-size: 12px;
   }
@@ -843,6 +899,14 @@ body.touch-ui .throw-meter {
     bottom: 132px;
     transform: none;
     width: 156px;
+  }
+
+  .sled-pad {
+    bottom: 128px;
+  }
+
+  .sled-pad-grid {
+    grid-template-columns: repeat(4, 52px);
   }
 
   .stick {

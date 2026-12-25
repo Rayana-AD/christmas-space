@@ -1,5 +1,11 @@
-import { terrainHeight } from './layout.js';
+import { pushOutOfPoufs, terrainHeight } from './layout.js';
 import { createCat, createSanta } from './props.js';
+
+function keepCatOffPoufs(mesh) {
+  const clear = pushOutOfPoufs(mesh.position.x, mesh.position.z, 0.34);
+  mesh.position.x = clear.x;
+  mesh.position.z = clear.z;
+}
 
 function keepCatApart(mesh, avatars, minDist = 0.92) {
   avatars.forEach((avatar) => {
@@ -40,7 +46,7 @@ function wander(npc, points, speed, time, dt) {
 export function createNpcWorld(scene) {
   const cats = [
     { id: 'cat-0', tint: '#e0a15a', x: -3.4, z: 1.2, path: [{ x: -3.4, z: 1.2 }, { x: -1.8, z: -1.4 }, { x: -4.6, z: -2.8 }, { x: -5.2, z: 0.6 }] },
-    { id: 'cat-1', tint: '#f3eadc', x: 3.6, z: 0.4, path: [{ x: 3.6, z: 0.4 }, { x: 5.2, z: 1.8 }, { x: 2.4, z: 3.6 }, { x: 4.4, z: -0.8 }] },
+    { id: 'cat-1', tint: '#f3eadc', x: 3.6, z: 0.4, path: [{ x: 3.6, z: 0.4 }, { x: 5.2, z: 1.8 }, { x: 3.5, z: 3.7 }, { x: 4.4, z: -0.8 }] },
     { id: 'cat-2', tint: '#6a5346', x: -0.8, z: 3.8, path: [{ x: -0.8, z: 3.8 }, { x: 1.4, z: 4.4 }, { x: -2.2, z: 4.2 }, { x: 0.2, z: 3.2 }] }
   ].map((spot) => {
     const mesh = createCat(spot.tint);
@@ -125,6 +131,7 @@ export function createNpcWorld(scene) {
             mesh.rotation.z = 0;
           }
           keepCatApart(mesh, avatars, 1.05);
+          keepCatOffPoufs(mesh);
           return;
         }
 
@@ -137,6 +144,7 @@ export function createNpcWorld(scene) {
         if (mesh.userData.tail) mesh.userData.tail.rotation.x = 0;
         wander(mesh, cat.path, 0.55, time, dt);
         keepCatApart(mesh, avatars);
+        keepCatOffPoufs(mesh);
       });
 
       santaIndoor.visible = santaHere;

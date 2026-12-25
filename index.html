@@ -55,6 +55,7 @@
           <strong>平安夜小屋</strong>
           <span id="player-count">1 人在屋里</span>
           <span id="song-title">圣诞歌曲即将开始</span>
+          <span id="score-text">积分 0</span>
         </div>
         <div class="hud-actions">
           <button id="mute-btn" type="button">麦克风开</button>
@@ -85,9 +86,18 @@
         <span>投掷力度</span>
         <div class="throw-meter-track"><div id="throw-meter-fill" class="throw-meter-fill"></div></div>
       </div>
+      <div id="sled-pad" class="sled-pad hidden" aria-label="雪橇操作">
+        <p id="sled-help">W 加速 · S 刹车 · A 左转 · D 右转 · 可同时按</p>
+        <div class="sled-pad-grid">
+          <button type="button" data-sled="KeyW">加速<br />W</button>
+          <button type="button" data-sled="KeyA">左转<br />A</button>
+          <button type="button" data-sled="KeyS">刹车<br />S</button>
+          <button type="button" data-sled="KeyD">右转<br />D</button>
+        </div>
+      </div>
       <button id="interact-btn" class="interact-btn" type="button">互动</button>
       <div class="hud-bottom">
-        <p class="desktop-hint">WASD 走动 · 捡起后按住 E 蓄力，松手抛到沙发或挂钩 · 雪橇可单人同时转向加速 · 手机请横屏</p>
+        <p class="desktop-hint" id="desktop-hint">WASD 走动 · 捡起后按住 E 蓄力，松手抛到沙发或挂钩 · 手机请横屏</p>
         <p class="touch-hint" id="touch-hint">左边摇杆走动，右边按住互动蓄力，松手抛出。手机横屏看起来更清楚。</p>
         <p id="voice-status">正在准备语音…</p>
         <div class="meter hud-meter"><div id="hud-meter-fill" class="meter-fill"></div></div>

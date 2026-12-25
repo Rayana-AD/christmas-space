@@ -8,7 +8,7 @@ import { createNetwork } from './network.js';
 import { createWorld, resolveCollision } from './scene.js';
 import { VoiceChat } from './voice.js';
 import { clearedFlags, createGameWorld, guideFor, guideTarget, nearestInteractable, questLines, warmthHint } from './games.js';
-import { COURSE_TREES, RITUAL_LEFT, RITUAL_RIGHT, THROW_CHARGE_MS, dist2, isOutdoors, terrainHeight, terrainSlope } from './layout.js';
+import { COURSE_TREES, RITUAL_LEFT, RITUAL_RIGHT, SEATS, THROW_CHARGE_MS, canClimbTo, dist2, indoorHeight, isOutdoors, terrainHeight, terrainSlope } from './layout.js';
 import { ChristmasMusic } from './music.js';
 import { createBurst, createGuideMarker } from './fx.js';
 import { createNpcWorld, santaCountdown, santaIsHere } from './npcs.js';
@@ -22,6 +22,7 @@ const muteBtn = document.querySelector('#mute-btn');
 const musicBtn = document.querySelector('#music-btn');
 const volumeSlider = document.querySelector('#volume-slider');
 const songTitle = document.querySelector('#song-title');
+const scoreText = document.querySelector('#score-text');
 const shareBtn = document.querySelector('#share-btn');
 const playerCount = document.querySelector('#player-count');
 const voiceStatus = document.querySelector('#voice-status');
@@ -38,6 +39,9 @@ const throwMeterFill = document.querySelector('#throw-meter-fill');
 const questPanel = document.querySelector('#quest-panel');
 const questToggle = document.querySelector('#quest-toggle');
 const touchHint = document.querySelector('#touch-hint');
+const desktopHint = document.querySelector('#desktop-hint');
+const sledPad = document.querySelector('#sled-pad');
+const sledHelp = document.querySelector('#sled-help');
 const magicFade = document.querySelector('#magic-fade');
 const clearBanner = document.querySelector('#clear-banner');
 const clearTitle = document.querySelector('#clear-title');
@@ -130,7 +134,9 @@ const local = {
   id: null,
   sledding: false,
   sledSeat: -1,
-  ridingHorse: false
+  ridingHorse: false,
+  sitting: null,
+  y: 0
 };
 let gameState = {
   bellsTaken: {},
@@ -144,6 +150,7 @@ let gameState = {
   ritual: { progress: 0 },
   treeLit: false,
   sledStars: {},
+  score: 0,
   sled: { x: 1.6, z: -13.0, yaw: 0, riders: [] },
   message: ''
 };
@@ -166,6 +173,7 @@ if (volumeSlider) volumeSlider.value = String(savedVolume);
 music.setVolume(savedVolume / 100);
 localStorage.setItem('christmas-volume', String(savedVolume));
 let lastCleared = { bells: false, gifts: false, tree: false, sled: false };
+let lastScore = 0;
 let santaAnnounced = false;
 let throwCharge = null;
 const clock = new THREE.Clock();
@@ -208,6 +216,9 @@ function applyGame(state) {
   world.setIndoorTreeLit(Boolean(state.treeLit));
   questList.innerHTML = questLines(state).map((line) => `<li>${line}</li>`).join('');
   gameMessage.textContent = touchCopy(state.message || '跟着光标走，按 E 互动。');
+  if (scoreText) scoreText.textContent = `积分 ${state.score || 0}`;
+  if ((state.score || 0) > lastScore) music.chime();
+  lastScore = state.score || 0;
   const cleared = clearedFlags(state);
   if (cleared.bells && !lastCleared.bells) showClear('彩铃通关', '同色挂钩都挂好了，小屋响起和声。');
   if (cleared.gifts && !lastCleared.gifts) showClear('礼物通关', '特别礼物都找到了，普通礼物只是干扰。');
@@ -250,6 +261,14 @@ function tryInteract() {
     gameMessage.textContent = '从木马上下来了。';
     return;
   }
+  if (currentInteract.type === 'sit' || currentInteract.type === 'sit-taken') {
+    sitDown(currentInteract.id);
+    return;
+  }
+  if (currentInteract.type === 'stand') {
+    standUp();
+    return;
+  }
   if (currentInteract.type === 'pet-cat') {
     const cat = npcs.cats.find((item) => item.id === currentInteract.id);
     npcs.petCat(cat, clock.elapsedTime, local);
@@ -264,6 +283,39 @@ function tryInteract() {
   if (currentInteract.type === 'drop-item') music.drop();
   if (currentInteract.type === 'hang-bell' || currentInteract.type === 'place-gift') music.chime();
   socket.emit('interact', { type: currentInteract.type, id: currentInteract.id });
+}
+
+function seatTaken(seatId) {
+  return [...remotes.values()].some((remote) => remote.target?.sit === seatId);
+}
+
+function sitDown(seatId) {
+  const seat = SEATS.find((item) => item.id === seatId);
+  if (!seat || gameState.carrying[local.id] || local.ridingHorse || local.sledding) return;
+  if (seatTaken(seat.id)) {
+    gameMessage.textContent = '这里已经有人坐了。';
+    return;
+  }
+  local.sitting = seat.id;
+  local.x = seat.x;
+  local.z = seat.z;
+  local.y = seat.y;
+  local.rot = seat.face;
+  local.moving = false;
+  gameMessage.textContent = seat.kind === 'sofa' ? '在沙发上坐下了，按 E 或走动就能起来。' : '在圆凳上坐下了，按 E 或走动就能起来。';
+}
+
+function standUp() {
+  if (!local.sitting) return;
+  const seat = SEATS.find((item) => item.id === local.sitting);
+  local.sitting = null;
+  if (seat) {
+    const next = resolveCollision(seat.standX, seat.standZ);
+    local.x = next.x;
+    local.z = next.z;
+  }
+  local.y = indoorHeight(local.x, local.z);
+  gameMessage.textContent = '站起来了。';
 }
 
 function isThrowInteract() {
@@ -308,7 +360,7 @@ function finishThrowCharge() {
 }
 
 function separateFromCats() {
-  if (isOutdoors(local.z) || local.ridingHorse || local.sledding) return;
+  if (isOutdoors(local.z) || local.ridingHorse || local.sledding || local.sitting) return;
   npcs.cats.forEach((cat) => {
     const dx = local.x - cat.mesh.position.x;
     const dz = local.z - cat.mesh.position.z;
@@ -389,7 +441,13 @@ function moveLocal(dt) {
   const mag = Math.hypot(forward, strafe);
   local.moving = mag > 0.08;
 
-  if (local.sledding) {
+  if (local.sitting) {
+    if (local.moving) standUp();
+    else {
+      local.moving = false;
+      separateFromCats();
+    }
+  } else if (local.sledding) {
     const solo = (gameState.sled.riders?.length || 0) <= 1;
     const steer = solo || local.sledSeat <= 0 ? strafe : 0;
     let throttle = solo || local.sledSeat === 1 ? forward : 0;
@@ -424,11 +482,15 @@ function moveLocal(dt) {
     const nx = (-Math.sin(look.yaw) * forward + Math.cos(look.yaw) * strafe) / Math.max(mag, 1);
     const nz = (-Math.cos(look.yaw) * forward - Math.sin(look.yaw) * strafe) / Math.max(mag, 1);
     const next = resolveCollision(local.x + nx * speed * dt, local.z + nz * speed * dt);
-    local.x = next.x;
-    local.z = next.z;
+    if (isOutdoors(next.z) || canClimbTo(next.x, next.z, local.y || 0)) {
+      local.x = next.x;
+      local.z = next.z;
+    }
     local.rot = Math.atan2(nx, nz);
+    local.y = isOutdoors(local.z) ? terrainHeight(local.x, local.z) : indoorHeight(local.x, local.z);
     separateFromCats();
   } else {
+    local.y = isOutdoors(local.z) ? terrainHeight(local.x, local.z) : indoorHeight(local.x, local.z);
     separateFromCats();
   }
 
@@ -438,17 +500,19 @@ function moveLocal(dt) {
   socket?.emit('ritual', { side: 'right', active: onRight });
 
   if (local.avatar) {
-    const ground = isOutdoors(local.z) ? terrainHeight(local.x, local.z) : 0;
+    const ground = isOutdoors(local.z) ? terrainHeight(local.x, local.z) : (local.y || 0);
     const hop = local.sledding && terrainSlope(local.x, local.z, local.rot) > 0.18 ? 0.16 : 0;
     local.avatar.position.set(local.x, ground + (local.sledding ? 0.12 : 0) + (local.ridingHorse ? 0.58 : 0) + hop, local.z);
     local.avatar.rotation.y = local.rot;
-    animateAvatar(local.avatar, local.moving && !local.sledding && !local.ridingHorse, dt);
+    animateAvatar(local.avatar, local.moving && !local.sledding && !local.ridingHorse && !local.sitting, dt, Boolean(local.sitting));
     carryMarker.visible = false;
   }
 
   currentInteract = nearestInteractable(local, gameState);
   const itemInteract = currentInteract && ['pickup-gift', 'pickup-bell', 'drop-item', 'hang-bell', 'find-gift', 'place-gift'].includes(currentInteract.type);
-  if (local.ridingHorse) {
+  if (local.sitting) {
+    currentInteract = { type: 'stand', id: local.sitting, label: '按 E 站起来' };
+  } else if (local.ridingHorse) {
     currentInteract = { type: 'dismount-horse', id: 'horse', label: '按 E 离开木马' };
   } else if (!itemInteract && !isOutdoors(local.z) && dist2(local.x, local.z, world.horse.position.x, world.horse.position.z) < 2.05) {
     currentInteract = { type: 'mount-horse', id: 'horse', label: '按 E 骑上木马' };
@@ -458,9 +522,12 @@ function moveLocal(dt) {
       currentInteract = { type: 'pet-cat', id: cat.id, label: '双击或按 E 摸摸小猫' };
     }
   }
+  if (currentInteract?.type === 'sit' && seatTaken(currentInteract.id)) {
+    currentInteract = { type: 'sit-taken', id: currentInteract.id, label: '这里已经有人坐了' };
+  }
   if (currentInteract) {
     interactPrompt.textContent = touchCopy(currentInteract.label);
-    interactPrompt.classList.remove('hidden');
+    interactPrompt.classList.toggle('hidden', local.sledding && isTouchUi());
     interactBtn.disabled = false;
     interactBtn.classList.add('ready');
     interactBtn.textContent = currentInteract.type === 'dismount-sled' ? '下车' : '互动';
@@ -478,13 +545,27 @@ function moveLocal(dt) {
 
   guideText.textContent = touchCopy(
     local.sledding && isTouchUi()
-      ? '摇杆左右转向。松手也会慢慢往前滑，下拉摇杆刹车。点「下车」离开雪橇。'
+      ? '单人雪橇：摇杆左右转向，上推加速，下拉刹车。也可以按加速、刹车、左转、右转。点「下车」离开。'
       : guideFor(local, gameState, remotes.size + 1)
   );
+  if (sledPad) sledPad.classList.toggle('hidden', !local.sledding);
+  if (sledHelp) {
+    const solo = (gameState.sled.riders?.length || 0) <= 1;
+    sledHelp.textContent = solo
+      ? (isTouchUi()
+        ? '摇杆或按钮：上/加速，下/刹车，左/右转。可同时推左右和上下。'
+        : 'W 加速 · S 刹车 · A 左转 · D 右转 · 可同时按，例如 W+A')
+      : (local.sledSeat <= 0 ? '你在前座：A/D 或左右按钮转向' : '你在后座：W/S 或加速刹车按钮控制快慢');
+  }
+  if (desktopHint) {
+    desktopHint.textContent = local.sledding
+      ? '雪橇：W 加速，S 刹车，A 左转，D 右转。可以同时按，比如 W+A 边加速边左转。E 下车。'
+      : 'WASD 走动 · 捡起后按住 E 蓄力，松手抛到沙发或挂钩 · 手机请横屏';
+  }
   if (touchHint) {
     touchHint.textContent = local.sledding
-      ? '摇杆左右转向，下拉刹车。点「下车」离开雪橇。'
-      : '左边摇杆走动，右边互动。手机横屏看起来更清楚。';
+      ? '摇杆左右转向、上推加速、下拉刹车。也可用加速/刹车/左转/右转按钮。点「下车」离开。'
+      : '左边摇杆走动，右边按住互动蓄力，松手抛出。手机横屏看起来更清楚。';
   }
   warmthText.textContent = warmthHint(local, gameState);
   const target = guideTarget(local, gameState);
@@ -501,7 +582,7 @@ function updateCamera() {
   const speed = Math.abs(gameState.sled?.speed || 0);
   const yaw = sledding ? (gameState.sled?.yaw || 0) : look.yaw;
   const distance = sledding ? 5.8 + Math.min(1.4, speed * 0.16) : outdoors ? 5.2 : 4.0;
-  const ground = outdoors ? terrainHeight(local.x, local.z) : 0;
+  const ground = outdoors ? terrainHeight(local.x, local.z) : (local.y || 0);
   const air = sledding && terrainSlope(local.x, local.z, local.rot) > 0.18 ? 0.35 : 0;
   const height = ground + (sledding ? 2.55 : outdoors ? 2.3 : 1.82) + look.pitch * 1.05 + air;
   let camX = sledding ? local.x - Math.sin(yaw) * distance : local.x + Math.sin(yaw) * distance;
@@ -560,9 +641,11 @@ function updateRemotes(dt) {
     remote.x += (remote.target.x - remote.x) * 0.18;
     remote.z += (remote.target.z - remote.z) * 0.18;
     remote.rot = remote.target.rot;
-    remote.avatar.position.set(remote.x, isOutdoors(remote.z) ? terrainHeight(remote.x, remote.z) : 0, remote.z);
+    const remoteY = Number.isFinite(remote.target.y) ? remote.target.y : (isOutdoors(remote.z) ? terrainHeight(remote.x, remote.z) : 0);
+    remote.y += (remoteY - (remote.y || 0)) * 0.18;
+    remote.avatar.position.set(remote.x, remote.y, remote.z);
     remote.avatar.rotation.y = remote.rot;
-    animateAvatar(remote.avatar, remote.target.moving, dt);
+    animateAvatar(remote.avatar, remote.target.moving && !remote.target.sit, dt, Boolean(remote.target.sit));
   });
 }
 
@@ -594,7 +677,7 @@ function tick() {
     voice?.updateProximity(local, remotes);
     if (hudMeterFill) hudMeterFill.style.width = `${Math.round((voice?.getVolume() || 0) * 100)}%`;
     if (socket && performance.now() - lastSend > 50) {
-      socket.emit('state', { x: local.x, z: local.z, rot: local.rot, moving: local.moving });
+      socket.emit('state', { x: local.x, y: local.y || 0, z: local.z, rot: local.rot, moving: local.moving, sit: local.sitting });
       lastSend = performance.now();
     }
   } else {
@@ -727,6 +810,23 @@ function bindThrowControl(element) {
 
 bindThrowControl(interactBtn);
 bindThrowControl(interactPrompt);
+
+sledPad?.querySelectorAll('[data-sled]').forEach((button) => {
+  const code = button.dataset.sled;
+  const press = (event) => {
+    event.preventDefault();
+    keys.add(code);
+    button.classList.add('held');
+  };
+  const release = () => {
+    keys.delete(code);
+    button.classList.remove('held');
+  };
+  button.addEventListener('pointerdown', press);
+  button.addEventListener('pointerup', release);
+  button.addEventListener('pointercancel', release);
+  button.addEventListener('pointerleave', release);
+});
 window.addEventListener('pointerup', () => {
   if (throwCharge) finishThrowCharge();
 });
@@ -759,7 +859,7 @@ canvas.addEventListener('pointerdown', (event) => {
 });
 canvas.addEventListener('dblclick', (event) => {
   event.preventDefault();
-  if (!entered || isOutdoors(local.z) || local.ridingHorse) return;
+  if (!entered || isOutdoors(local.z) || local.ridingHorse || local.sitting) return;
   const cat = npcs.nearestCat(local.x, local.z, 1.55);
   if (!cat) return;
   currentInteract = { type: 'pet-cat', id: cat.id, label: '双击或按 E 摸摸小猫' };

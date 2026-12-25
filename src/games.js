@@ -10,6 +10,7 @@ import {
   PORTAL_OUT,
   RITUAL_LEFT,
   RITUAL_RIGHT,
+  SEATS,
   SLED_START,
   SOFA_SPOT,
   SOFA_THROW_RANGE,
@@ -253,6 +254,18 @@ export function nearestInteractable(local, state) {
     if (dist2(local.x, local.z, RITUAL_RIGHT.x, RITUAL_RIGHT.z) < 1.05) {
       add({ type: 'ritual', id: 'right', label: '站在右侧法阵，等待同伴点亮圣诞树' }, dist2(local.x, local.z, RITUAL_RIGHT.x, RITUAL_RIGHT.z) + 0.6);
     }
+    if (!state.carrying[local.id] && !local.sitting) {
+      SEATS.forEach((seat) => {
+        const dist = dist2(local.x, local.z, seat.x, seat.z);
+        if (dist < seat.range) {
+          add({
+            type: 'sit',
+            id: seat.id,
+            label: seat.kind === 'sofa' ? '按 E 坐到沙发上' : '按 E 坐到圆凳上'
+          }, dist + 0.2);
+        }
+      });
+    }
   }
 
   if (outdoors && !local.sledding && dist2(local.x, local.z, state.sled.x, state.sled.z) < 1.6) {
@@ -260,6 +273,9 @@ export function nearestInteractable(local, state) {
   }
   if (local.sledding) {
     add({ type: 'dismount-sled', id: 'sled', label: '按 E 离开雪橇' }, 0);
+  }
+  if (local.sitting) {
+    add({ type: 'stand', id: local.sitting, label: '按 E 站起来' }, 0);
   }
 
   options.sort((a, b) => a.dist - b.dist);
@@ -269,7 +285,7 @@ export function nearestInteractable(local, state) {
 export function guideFor(local, state, playerCount) {
   if (local.sledding) {
     if ((state.sled?.riders?.length || 0) <= 1) {
-      return '单人模式：WASD 同时控制方向和速度。顺着弯道走，杉树要绕开，雪堆可以冲过去。';
+      return '单人雪橇：W 加速，S 刹车，A 左转，D 右转。可以同时按，比如按住 W+A 就是边加速边左转。杉树要绕开，雪堆可以冲过去。';
     }
     return local.sledSeat === 0
       ? '你在前座：A/D 转向。顺着弯道走，杉树要绕开，雪堆可以冲过去。'
@@ -292,12 +308,15 @@ export function guideFor(local, state, playerCount) {
   if (specialLeft > 0) {
     return `还要把 ${specialLeft} 份特别礼物放到沙发上。普通礼物只是干扰，特别礼物带金色星星，藏在桌下、椅旁等地方。`;
   }
+  if (local.sitting) {
+    return '坐着休息一会儿。按互动键或走动就能站起来。';
+  }
   if (!state.treeLit) {
     return playerCount < 2
       ? '点亮圣诞树需要两个人：分别站上左右法阵，一起施展魔法。'
       : '请两位朋友分别站上树前左右法阵，一起点亮圣诞树。';
   }
-  return '可以去窗边魔法阵，穿过星光去户外滑雪橇。';
+  return '空手靠近沙发或圆凳可以坐下。墙边彩色台阶可以走上去。窗边魔法阵能去户外滑雪橇。';
 }
 
 export function warmthHint(local, state) {
@@ -323,7 +342,7 @@ export function questLines(state) {
     `同色挂彩铃  ${hung}/6${hung === 6 ? '  完成' : ''}`,
     `特别礼物放到沙发  ${gifts}/5${gifts === 5 ? '  完成' : ''}`,
     `双人点亮圣诞树  ${state.treeLit ? '已点亮' : `${Math.round((state.ritual?.progress || 0) * 100)}%`}`,
-    `杉林雪橇  ${stars}/4${state.sled?.finished ? '  到达' : ''}`
+    `杉林雪橇  ${stars}/4${state.sled?.finished ? '  到达' : ''}  积分 ${state.score || 0}`
   ];
 }
 

@@ -123,9 +123,17 @@ export function createAvatar(kind = 'girl', name = '旅人') {
   return root;
 }
 
-export function animateAvatar(avatar, moving, dt) {
+export function animateAvatar(avatar, moving, dt, sitting = false) {
   const data = avatar.userData;
   data.walkPhase += dt * (moving ? 9 : 2.2);
+  if (sitting) {
+    data.leftArm.rotation.x = 0.18;
+    data.rightArm.rotation.x = 0.18;
+    data.leftLeg.rotation.x = 1.18;
+    data.rightLeg.rotation.x = 1.18;
+    data.body.position.y = -0.16;
+    return;
+  }
   const swing = moving ? Math.sin(data.walkPhase) * 0.55 : Math.sin(data.walkPhase) * 0.05;
   data.leftArm.rotation.x = swing;
   data.rightArm.rotation.x = -swing;
